@@ -6,19 +6,30 @@ This repository includes the card artwork and the full `CardSettings.json` file 
 
 ## Requirements
 
-- Windows with Python 3 installed (Python 3.10 or newer recommended).
-- Pillow, which `setup_and_generate.bat` installs automatically if it is missing.
-- To install Pillow manually, open a terminal in this folder and run: `py -3 -m pip install -r requirements.txt`.
+- Windows, Linux, or macOS.
+- Python 3.10 or newer recommended.
+- Pillow, the image-processing library listed in `requirements.txt`.
+
+The launchers can install Pillow when it is missing:
+
+- Windows: `setup_and_generate.bat` checks Python and installs Pillow if needed.
+- Linux/macOS: `generate.sh` creates a local `.venv` and installs Pillow there if the selected Python environment does not already have it.
+
+You can also install Pillow manually. On Windows use `py -3 -m pip install -r requirements.txt`; on Linux/macOS use `python3 -m pip install -r requirements.txt` (a virtual environment is recommended).
 
 ## Quick start
 
 1. Put source images in `CardArts/`. The repository includes the current card-art collection.
 2. Open `CardSettings.json` and add or edit settings for cards that need a non-default frame, an artwork offset, or a different output filename. The setting key is the source image filename without its extension. For example, `BlueEyesWhiteDragon` matches `CardArts/BlueEyesWhiteDragon.png`.
 3. Open `config.json` and check `output_dir` so it points to the folder where you want the finished card textures to be written.
-4. Run `setup_and_generate.bat` the first time, or run `generate.bat` after Pillow is installed.
+4. Launch the generator for your operating system:
+   - Windows: run `setup_and_generate.bat` the first time, or `generate.bat` after Pillow is installed.
+   - Linux/macOS: run `./generate.sh` from a terminal. If the executable permission is not set, run `bash generate.sh` instead.
 5. The generated PNGs are written to `output_dir`. The folder is created automatically.
 
-The supplied batch files pass `--overwrite`, so generated files with the same names are replaced. A direct Python run does not overwrite existing files unless `--overwrite` is supplied.
+All provided launchers pass `--overwrite`, so generated files with the same names are replaced. A direct Python run does not overwrite existing files unless `--overwrite` is supplied. The launchers also request preview copies using `--previews`.
+
+The shell launcher is safe to run from another working directory: it locates the generator files relative to `generate.sh`, then uses the `config.json` beside the Python script. The configured `output_dir` determines where the finished card textures are saved.
 
 ## Card art sizes, output dimensions, and automatic fitting
 
@@ -87,7 +98,9 @@ If automatic detection does not suit a particular image, set `source_mode` for t
 | `config.json` | Global settings, including output destination and sizes. |
 | `generate_cards.py` | Main generator. |
 | `generate.bat` | Runs the generator. |
-| `setup_and_generate.bat` | Checks Python, installs Pillow if needed, then generates the art. |
+| `setup_and_generate.bat` | Windows: checks Python, installs Pillow if needed, then generates the art. |
+| `generate.sh` | Linux/macOS: creates a local virtual environment if needed, installs Pillow, then generates the art. |
+| `.gitignore` | Excludes local Python environments, caches, and generated previews. |
 | `requirements.txt` | Python dependencies. |
 | `README.md` | This guide. |
 
@@ -97,14 +110,14 @@ A setting key must match the source image filename without its extension. Matchi
 
 | Card type / example | Setting to add to `CardSettings.json` |
 |---|---|
-| **Normal / default** | No `frame` setting is needed. The generator uses `NormalFrame.png` from `config.json`. The Gaia example also uses `"art_offset": [0, 18]`. |
+| **Normal / default** | No `frame` setting is needed. The generator uses `NormalFrame.png` from `config.json`. The Gaia example also uses `"art_offset": [0, 10]`. |
 | **Spell** | `"frame": "SpellFrame.png"` |
 | **Fusion** | `"frame": "FusionFrame.png"` |
 | **Xyz** | `"frame": "XyzFrame.png"` and, when needed, an `output_name` matching the in-game texture name. |
 
 Example individual entries:
 
-- Gaia: `"GaiaTheFierceKnight": {"art_offset": [0, 18]}`
+- Gaia: `"GaiaTheFierceKnight": {"art_offset": [0, 10]}`
 - Spell: `"SpellbookOfSecrets": {"frame": "SpellFrame.png"}`
 - Fusion: `"GreatKingMagnus": {"frame": "FusionFrame.png"}`
 - Xyz: `"MechBeastAeroboros": {"frame": "XyzFrame.png", "output_name": "SuperQuantMechBeastAeroboros.png"}`
@@ -130,7 +143,7 @@ Only include per-card values that differ from the global settings unless an expl
 
 ## How artwork offsets work
 
-`art_offset` is measured in output pixels and changes which part of the fitted image is visible while keeping the artwork window filled. `[0, 18]` moves the visible artwork down by 10 pixels; `[0, -10]` moves it up by 10 pixels.
+`art_offset` is measured in output pixels and changes which part of the fitted image is visible while keeping the artwork window filled. `[0, 10]` moves the visible artwork down by 10 pixels; `[0, -10]` moves it up by 10 pixels.
 
 With the default `cover` mode, the generator adjusts the crop position. If the source image does not have enough extra pixels to support the requested shift, it increases the scale only as much as needed to make room for the offset. This keeps the artwork window filled instead of silently clamping the shift or leaving transparent edges. Larger offsets can therefore zoom the art in farther.
 
@@ -158,7 +171,7 @@ Paths in `config.json` are resolved relative to the folder containing `config.js
 
 For example, set `output_dir` to: `~/Documents/My Games/Terraria/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards`.
 
-The `~` expands to your Windows user profile. You can also use an absolute path such as `D:/Games/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards`. Forward slashes are easiest in JSON; if you use Windows backslashes, escape them as `\\`.
+The `~` expands to the current user's home directory on Windows, Linux, or macOS. You can also use an absolute path such as `D:/Games/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards` on Windows, `/home/yourname/.local/share/Terraria/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards` on Linux, or `/Users/yourname/Library/Application Support/Terraria/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards` on macOS. Use the actual location of your tModLoader installation. Forward slashes are easiest in JSON; if you use Windows backslashes, escape them as `\\`.
 
 The output folder is created automatically. The generator does not need to be stored inside `ModSources`—it can stay on the Desktop or anywhere else, as long as `output_dir` points to the desired destination.
 
@@ -174,18 +187,16 @@ Frame PNGs should normally be the same dimensions as `canvas_size` (135 × 180 b
 
 Run these commands from the generator's project folder:
 
-| Task | Command |
-|---|---|
-| Generate into `config.json`'s `output_dir`, replacing existing PNGs | `py -3 generate_cards.py --overwrite` |
-| Use a different output folder for one run | `py -3 generate_cards.py --overwrite --output-dir "D:/MyTerraria/CardTextures"` |
-| Also save duplicate previews in the configured preview folder | `py -3 generate_cards.py --overwrite --previews` |
-| Run internal image/crop regression tests | `py -3 generate_cards.py --self-test` |
-| Use another config file | `py -3 generate_cards.py --config "D:/MyConfig/cardgen.json" --overwrite` |
+| Task | Windows command | Linux/macOS command |
+|---|---|---|
+| Generate into `config.json`'s `output_dir`, replacing existing PNGs | `py -3 generate_cards.py --overwrite` | `python3 generate_cards.py --overwrite` |
+| Also save duplicate previews in the configured preview folder | `py -3 generate_cards.py --overwrite --previews` | `python3 generate_cards.py --overwrite --previews` |
+| Run internal image/crop regression tests | `py -3 generate_cards.py --self-test` | `python3 generate_cards.py --self-test` |
+| Use another config file | `py -3 generate_cards.py --config "D:/MyConfig/cardgen.json" --overwrite` | `python3 generate_cards.py --config "/home/user/MyConfig/cardgen.json" --overwrite` |
 
 Useful options:
 
 - `--overwrite`: replace output files that already exist.
-- `--output-dir PATH`: override `output_dir` for this run. Relative paths are resolved against the selected config file's folder.
 - `--previews`: save an additional copy in the configured `preview_dir`.
 - `--self-test`: run temporary tests without using or changing your card images.
 - `--config PATH`: use a different config file.
@@ -198,4 +209,6 @@ Useful options:
 - **The generated file has the wrong name:** Use `output_name` in that card's settings, including the `.png` extension.
 - **A frame-size error appears:** Resize the frame to match `canvas_size`, or set `resize_frame_if_needed` to `true` only if resizing the frame is intentional.
 - **The output goes to the wrong folder:** Check `output_dir` in `config.json`. Relative paths are based on the config file's location; use an absolute path or the `~/Documents/...` form to target a specific folder.
-- **Pillow is missing:** Run `setup_and_generate.bat` or install `requirements.txt` as shown in Requirements.
+- **Pillow is missing:** Run `setup_and_generate.bat` on Windows or `./generate.sh` on Linux/macOS. You can also install `requirements.txt` manually as shown in Requirements.
+- **`generate.sh` says permission denied:** Run `chmod +x generate.sh` once, then run `./generate.sh`. Alternatively, run it with `bash generate.sh`.
+- **Python virtual environment creation fails:** Install the Python `venv` component for your distribution, or install Pillow into an existing Python environment and run `python3 generate_cards.py --overwrite --previews`.

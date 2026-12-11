@@ -22,8 +22,8 @@ if errorlevel 1 (
 )
 
 echo.
-echo Generating card textures into the output_dir configured in config.json...
-py -3 generate_cards.py --overwrite
+echo Generating TerraTCG card textures (including 813x1185 and 268x391 full-card scans)...
+py -3 generate_cards.py --overwrite --previews
 set RESULT=%ERRORLEVEL%
 echo.
 if "%RESULT%"=="0" (

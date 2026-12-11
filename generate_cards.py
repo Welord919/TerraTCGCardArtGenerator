@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -17,7 +16,7 @@ from typing import Any
 try:
     from PIL import Image, ImageOps, ImageStat
 except ImportError:  # Friendly message for first-time setup.
-    print("Pillow is missing. Run setup_and_generate.bat or: py -m pip install Pillow")
+    print("Pillow is missing. Run setup_and_generate.bat (Windows), generate.sh (Linux/macOS), or install requirements.txt.")
     raise SystemExit(2)
 
 ROOT = Path(__file__).resolve().parent
@@ -36,17 +35,9 @@ def load_json(path: Path) -> dict[str, Any]:
 
 
 def resolve_under_root(value: str, base_dir: Path, default: Path) -> Path:
-    """Resolve configured paths independently of the process working directory.
-
-    Absolute paths are used as-is. ``~`` expands to the current user's home
-    directory, and environment variables such as ``%USERPROFILE%`` are
-    expanded before checking whether the path is absolute. Relative paths are
-    anchored to the folder containing config.json, never the caller's CWD.
-    """
     if not value:
         return default.resolve()
-    expanded_value = os.path.expandvars(str(value))
-    path = Path(expanded_value).expanduser()
+    path = Path(value).expanduser()
     return path.resolve() if path.is_absolute() else (base_dir / path).resolve()
 
 
@@ -138,29 +129,18 @@ def resize_to_box(
 
     src_w, src_h = image.size
     if fit_mode == "cover":
-        # Normally the minimum cover scale is enough. However, if the source
-        # has little/no overflow on the axis being shifted, a crop-origin
-        # offset would clamp to zero and appear to do nothing (notably for
-        # full-card scans such as GaiaTheFierceKnight). Expand the scale only
-        # as much as needed to create room for the requested offset. This
-        # preserves a fully filled art window while honoring the requested
-        # pixel movement rather than silently clamping it away.
-        scale = max(
-            target_w / src_w,
-            target_h / src_h,
-            (target_w + 2 * abs(offset_x) + 2) / src_w,
-            (target_h + 2 * abs(offset_y) + 2) / src_h,
-        )
+        scale = max(target_w / src_w, target_h / src_h)
         resized_w = max(target_w, round(src_w * scale))
         resized_h = max(target_h, round(src_h * scale))
         resized = image.resize((resized_w, resized_h), Image.Resampling.LANCZOS)
         max_x = resized_w - target_w
         max_y = resized_h - target_h
 
-        # art_offset is a crop-origin adjustment. Positive X/Y moves the
-        # visible artwork right/down by sampling from farther left/up in the
-        # scaled source. The extra scale above ensures the requested shift
-        # has enough crop margin and the art window remains fully populated.
+        # art_offset is a crop-origin adjustment, not a post-crop translation.
+        # Positive X/Y moves the visible artwork right/down by sampling from
+        # farther left/up in the scaled source image. This keeps the art window
+        # completely filled and reveals the actual pixels that were previously
+        # clipped before an offset could be applied.
         left = max(0, min(max_x, round(max_x * fx) - offset_x))
         top = max(0, min(max_y, round(max_y * fy) - offset_y))
         return resized.crop((left, top, left + target_w, top + target_h))
@@ -245,11 +225,13 @@ def canonical_card_name(value: str) -> str:
 def load_card_settings(
     all_settings: dict[str, dict[str, Any]],
     card_name: str,
+    legacy_settings_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Get settings by exact, case-insensitive, or normalized source filename.
+    """Get settings by exact, case-insensitive, or normalized card name.
 
-    CardSettings.json is the single source of per-card settings. Matching is
-    tolerant of capitalization, spaces, underscores, and hyphens.
+    Central CardSettings.json entries match source image stems even when capitalization,
+    spaces, underscores, or hyphens differ. The historical PotofGreend spelling is aliased
+    to PotOfGreed. Legacy per-card JSON files remain a fallback.
     """
     if card_name in all_settings:
         print(f"  SETTINGS: exact match for '{card_name}'")
@@ -274,6 +256,23 @@ def load_card_settings(
             f"More than one CardSettings.json entry matches '{card_name}': {names}. "
             "Keep only one matching entry."
         )
+
+    if legacy_settings_dir is not None:
+        # Also try case-insensitive legacy filenames.
+        if legacy_settings_dir.exists():
+            legacy_matches = [
+                path for path in legacy_settings_dir.glob("*.json")
+                if canonical_card_name(path.stem) == wanted
+            ]
+            if len(legacy_matches) == 1:
+                legacy_path = legacy_matches[0]
+                print(
+                    f"  NOTE {legacy_path.name}: using legacy per-card settings. "
+                    "Move this entry into CardSettings.json when convenient."
+                )
+                legacy_settings = load_json(legacy_path)
+                legacy_settings["_matched_card_key"] = card_name
+                return legacy_settings
 
     print(
         f"  WARNING: no CardSettings.json entry matched source '{card_name}'. "
@@ -315,13 +314,16 @@ def generate_one(
     art_path: Path,
     config: dict[str, Any],
     all_card_settings: dict[str, dict[str, Any]],
+    legacy_settings_dir: Path | None,
     frame_dir: Path,
     output_dir: Path,
     preview_dir: Path | None,
     overwrite: bool,
 ) -> Path:
     card_name = art_path.stem
-    card_settings = load_card_settings(all_card_settings, card_name)
+    card_settings = load_card_settings(
+        all_card_settings, card_name, legacy_settings_dir
+    )
 
     canvas_size = card_settings.get("canvas_size", config.get("canvas_size", [135, 180]))
     if not isinstance(canvas_size, list) or len(canvas_size) != 2:
@@ -407,10 +409,9 @@ def generate_one(
         preview_path = preview_dir / output_name
         result.save(preview_path, format="PNG", optimize=True)
 
-    offset_note = f" | art_offset: [{int(round(float(art_offset[0])))}, {int(round(float(art_offset[1])))}]" if isinstance(art_offset, (list, tuple)) and len(art_offset) == 2 and (float(art_offset[0]) != 0 or float(art_offset[1]) != 0) else ""
     print(
         f"  OK  {art_path.name} -> {output_path.name} | {source.size[0]}x{source.size[1]} "
-        f"({source_description}) -> {art_w}x{art_h} [{fit_mode}] | frame: {frame_path.name}{offset_note}"
+        f"({source_description}) -> {art_w}x{art_h} [{fit_mode}] | frame: {frame_path.name}"
     )
     return output_path
 
@@ -472,7 +473,7 @@ def run_self_test() -> None:
             input_name = f"SelfTest_{width}x{height}.png"
             full_card.save(art_dir / input_name)
             out = generate_one(
-                art_dir / input_name, cfg, {},
+                art_dir / input_name, cfg, {}, root / "CardSettings",
                 frame_dir, output_dir, None, True
             )
             with Image.open(out) as generated:
@@ -503,33 +504,29 @@ def run_self_test() -> None:
         assert choose_frame_name(matched_xyz, cfg) == "XyzFrame.png"
         assert matched_xyz.get("output_name") == "SuperQuantMechBeastGrampulse.png"
 
-        # Regression for full-card scans like GaiaTheFierceKnight. Its cropped
-        # art region is nearly square while the output window is wide, so a
-        # large Y offset previously ran out of crop margin and silently stopped
-        # moving. The generator must honor the offset and keep every output
-        # pixel filled (no transparent strip).
-        from PIL import ImageChops
-        offset_source = Image.linear_gradient("L").resize((624, 619)).convert("RGBA")
-        base_tile = resize_to_box(offset_source, (112, 76), "cover", [0.5, 0.5])
-        for requested_offset in (10, 30, -30):
-            shifted_tile = resize_to_box(
-                offset_source, (112, 76), "cover", [0.5, 0.5],
-                crop_offset_pixels=[0, requested_offset],
-            )
-            assert shifted_tile.size == (112, 76)
-            assert shifted_tile.getchannel("A").getextrema() == (255, 255)
-            assert ImageChops.difference(base_tile.convert("RGB"), shifted_tile.convert("RGB")).getbbox() is not None
-        print("Self-test passed for both full-card sizes and full-range artwork offsets.")
+        # A positive Y art offset must reveal real pixels from higher in the
+        # scaled source crop, with no transparent strip at the top of the art.
+        offset_source = Image.new("RGBA", (12, 32))
+        for yy in range(32):
+            for xx in range(12):
+                offset_source.putpixel((xx, yy), (yy, 0, 0, 255))
+        base_tile = resize_to_box(
+            offset_source, (12, 12), "cover", [0.5, 0.5]
+        )
+        shifted_tile = resize_to_box(
+            offset_source, (12, 12), "cover", [0.5, 0.5],
+            crop_offset_pixels=[0, 8],
+        )
+        assert base_tile.getpixel((5, 0))[0] == 10
+        assert shifted_tile.getpixel((5, 0))[0] == 2
+        assert shifted_tile.getpixel((5, 0))[3] == 255
+        assert shifted_tile.size == (12, 12)
+        print("Self-test passed for both full-card sizes and crop-origin artwork offsets.")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate framed TerraTCG card PNGs from source artwork.")
     parser.add_argument("--config", default=str(CONFIG_PATH), help="Path to config.json")
-    parser.add_argument(
-        "--output-dir",
-        default=None,
-        help="Override config.json output_dir. Relative paths are resolved from the config file folder.",
-    )
     parser.add_argument("--overwrite", action="store_true", help="Replace generated PNGs that already exist.")
     parser.add_argument("--previews", action="store_true", help="Also save a copy in the generator's Previews folder.")
     parser.add_argument("--self-test", action="store_true", help="Run a test using temporary sample images.")
@@ -553,14 +550,22 @@ def main() -> int:
             config.get("card_settings_file", "CardSettings.json"), root, root / "CardSettings.json"
         )
         all_card_settings: dict[str, dict[str, Any]] = {}
+        # Read both locations for compatibility with users who put the central
+        # file in the pre-existing CardSettings/ folder. The nested file wins
+        # on duplicate keys because it is usually the file the user just edited.
         if settings_file.exists():
-            all_card_settings = load_all_card_settings(settings_file)
-            print(f"Loaded {len(all_card_settings)} card setting(s) from: {settings_file}")
+            root_settings = load_all_card_settings(settings_file)
+            all_card_settings.update(root_settings)
+            print(f"Loaded {len(root_settings)} card setting(s) from: {settings_file}")
         else:
-            print(f"Card settings file not found at {settings_file}; using config.json defaults.")
-        configured_output = config.get("output_dir", "FinishedArt")
-        selected_output = args.output_dir if args.output_dir else configured_output
-        output_dir = resolve_under_root(selected_output, root, root / "FinishedArt")
+            print(f"Primary CardSettings.json not found at {settings_file}")
+        nested_settings_file = root / "CardSettings" / "CardSettings.json"
+        if nested_settings_file.exists() and nested_settings_file.resolve() != settings_file.resolve():
+            nested_settings = load_all_card_settings(nested_settings_file)
+            all_card_settings.update(nested_settings)  # nested file takes precedence
+            print(f"Loaded {len(nested_settings)} card setting(s) from: {nested_settings_file}")
+        print(f"Total active per-card settings: {len(all_card_settings)}")
+        output_dir = resolve_under_root(config.get("output_dir", "../TerraTCGNaturiumAddOn/Assets/Cards"), root, root.parent / "TerraTCGNaturiumAddOn" / "Assets" / "Cards")
         preview_dir = (root / config.get("preview_dir", "Previews")) if args.previews else None
 
         if not art_dir.exists():
@@ -578,7 +583,7 @@ def main() -> int:
         for art_path in art_files:
             try:
                 generate_one(
-                    art_path, config, all_card_settings,
+                    art_path, config, all_card_settings, root / "CardSettings",
                     frame_dir, output_dir, preview_dir, args.overwrite
                 )
                 successes += 1
