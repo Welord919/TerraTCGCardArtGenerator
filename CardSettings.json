@@ -1,17 +1,249 @@
 {
-  "GaiaTheFierceKnight": {
+  "AlphancallAppeal": {
+    "frame": "SpellFrame.png"
+  },
+  "DarkFireDragon": {
+    "frame": "FusionFrame.png"
+  },
+  "DMTheKOfDragonM": {
+    "frame": "FusionFrame.png"
+  },
+  "FlameGhost": {
+    "frame": "FusionFrame.png"
+  },
+  "FlameSwordsman": {
+    "frame": "FusionFrame.png"
+  },
+  "FlashFusion": {
+    "frame": "SpellFrame.png"
+  },
+  "FusionRecovery": {
+    "frame": "SpellFrame.png"
+  },
+  "FusionSage": {
+    "frame": "SpellFrame.png"
+  },
+  "FusionTestSummon": {
+    "frame": "SpellFrame.png",
     "art_offset": [
       0,
+      18
+    ]
+  },
+  "Gaia Origin": {
+    "output_name": "GaiaOrigin.png"
+  },
+  "GaiaDrake": {
+    "frame": "FusionFrame.png"
+  },
+  "GaiaProminence": {
+    "frame": "FusionFrame.png"
+  },
+  "GaiaTheDragonChampion": {
+    "frame": "FusionFrame.png"
+  },
+  "GreatKingMagnus": {
+    "frame": "FusionFrame.png"
+  },
+  "IntoTheVoid": {
+    "frame": "SpellFrame.png"
+  },
+  "MagicalKOFDragons": {
+    "frame": "FusionFrame.png"
+  },
+  "MechBeastAeroboros": {
+    "frame": "XyzFrame.png",
+    "output_name": "SuperQuantMechBeastAeroboros.png"
+  },
+  "MechBeastGrampulse": {
+    "frame": "XyzFrame.png",
+    "output_name": "SuperQuantMechBeastGrampulse.png"
+  },
+  "MechBeastLusterrex": {
+    "frame": "XyzFrame.png",
+    "output_name": "SuperQuantMechBeastLusterrex.png",
+	"art_offset": [
+      0,
+      18
+    ]
+  },
+  "MechBeastMagnaliger": {
+    "frame": "XyzFrame.png",
+    "output_name": "SuperQuantMechBeastMagnaliger.png",
+	"art_offset": [
+      0,
       10
+    ]
+  },
+  "MonsterReborn": {
+    "frame": "SpellFrame.png"
+  },
+  "Polymerization": {
+    "frame": "SpellFrame.png"
+  },
+  "PotOfGreed": {
+    "frame": "SpellFrame.png"
+  },
+  "Raigeki": {
+    "frame": "SpellFrame.png"
+  },
+  "SkyGallopingGaia": {
+    "frame": "FusionFrame.png"
+  },
+  "SpellbookOfKnowledge": {
+    "frame": "SpellFrame.png",
+    "art_offset": [
+      0,
+      18
     ]
   },
   "SpellbookOfSecrets": {
     "frame": "SpellFrame.png"
   },
-  "GreatKingMagnus": {
-    "frame": "FusionFrame.png"
+  "SpiralFusion": {
+    "frame": "SpellFrame.png"
   },
-  "MechBeastAeroboros": {
-    "frame": "XyzFrame.png"
-  }
+  "SpiralSpearStrike": {
+    "frame": "SpellFrame.png"
+  },
+  "UpstartGoblin": {
+    "frame": "SpellFrame.png",
+    "art_offset": [
+      0,
+      10
+    ]
+  },
+  "Castel": {
+    "frame": "XyzFrame.png",
+	"art_offset": [
+      0,
+      15
+    ]
+  },
+  "Grenosaurus": {
+    "frame": "XyzFrame.png",
+	"art_offset": [
+      0,
+      10
+    ]
+  },
+    "BlueEyesUltimateDragon": {
+    "frame": "FusionFrame.png",
+	"art_offset": [
+      0,
+      12
+    ]
+  },
+  "GaiaKnightOfEarth": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      10
+    ]
+  },
+  "SwiftGaia": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      18
+    ]
+  },
+  "SilverFang": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      10
+    ]
+  },
+  "GaiaTheMagicalK": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      10
+    ]
+  },
+  "MasakiTheLegendarySwordsman": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      10
+    ]
+  },
+  "FlameManipulator": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      10
+    ]
+  },
+  "SpirtOfTheHarp": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      10
+    ]
+  },
+  "GiantSoldierOfStone": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      10
+    ]
+  },
+  "GaiaTheFierceKnight": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      18
+    ]
+  },
+  "SuperQuantRLayer": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      10
+    ]
+  },
+  "SuperQuantGLayer": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      10
+    ]
+  },
+  "SuperQuantBLayer": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      18
+    ]
+  },
+  "SuperQuantRLayer": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      18
+    ]
+  },
+  "SuperQuantWLayer": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      18
+    ]
+  },
+  "GaiaOrigin": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      10
+    ]
+  },
+  "RedEyesBlackDragon": {
+    "frame": "NormalFrame.png",
+	"art_offset": [
+      0,
+      -6
+    ]
+}
 }

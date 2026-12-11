@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -35,9 +36,17 @@ def load_json(path: Path) -> dict[str, Any]:
 
 
 def resolve_under_root(value: str, base_dir: Path, default: Path) -> Path:
+    """Resolve configured paths independently of the process working directory.
+
+    Absolute paths are used as-is. ``~`` expands to the current user's home
+    directory, and environment variables such as ``%USERPROFILE%`` are
+    expanded before checking whether the path is absolute. Relative paths are
+    anchored to the folder containing config.json, never the caller's CWD.
+    """
     if not value:
         return default.resolve()
-    path = Path(value).expanduser()
+    expanded_value = os.path.expandvars(str(value))
+    path = Path(expanded_value).expanduser()
     return path.resolve() if path.is_absolute() else (base_dir / path).resolve()
 
 

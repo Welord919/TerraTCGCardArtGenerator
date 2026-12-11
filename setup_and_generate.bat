@@ -22,7 +22,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo Generating example card textures into FinishedArt...
+echo Generating card textures into the output_dir configured in config.json...
 py -3 generate_cards.py --overwrite
 set RESULT=%ERRORLEVEL%
 echo.

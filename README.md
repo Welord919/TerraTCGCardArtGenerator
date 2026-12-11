@@ -1,292 +1,202 @@
-TerraTCG Card Art Generator
+# TerraTCG Card Art Generator
 
+A small Python tool that turns source card artwork into Terraria-sized card textures. It places the artwork underneath a transparent frame PNG and exports a finished PNG for use by the mod.
 
+This repository includes the card artwork and the full `CardSettings.json` file so people can inspect the included artwork, frame choices, offsets, crop settings, and output-name mappings.
 
-A small Python tool that turns card artwork into Terraria-sized card textures by
+## Requirements
 
-placing the artwork under a transparent frame PNG. The project includes four
+* Windows with Python 3 installed (Python 3.10 or newer recommended).
+* Pillow, which `setup\\\_and\\\_generate.bat` installs automatically if it is missing.
+* To install Pillow manually, open a terminal in this folder and run: `py -3 -m pip install -r requirements.txt`.
 
-small examples: a default/Normal card, a Spell, a Fusion, and an Xyz card.
+## Quick start
 
-Requirements
+1. Put source images in `CardArts/`. The repository includes the current card-art collection.
+2. Open `CardSettings.json` and add or edit settings for cards that need a non-default frame, an artwork offset, or a different output filename. The setting key is the source image filename without its extension. For example, `BlueEyesWhiteDragon` matches `CardArts/BlueEyesWhiteDragon.png`.
+3. Open `config.json` and check `output\\\_dir` so it points to the folder where you want the finished card textures to be written.
+4. Run `setup\\\_and\\\_generate.bat` the first time, or run `generate.bat` after Pillow is installed.
+5. The generated PNGs are written to `output\\\_dir`. The folder is created automatically.
 
-\- Windows with Python 3 installed (Python 3.10 or newer recommended).
+The supplied batch files pass `--overwrite`, so generated files with the same names are replaced. A direct Python run does not overwrite existing files unless `--overwrite` is supplied.
 
-\- Pillow, installed automatically by setup\_and\_generate.bat if it is missing.
+## Card art sizes, output dimensions, and automatic fitting
 
-You can also install the dependency yourself from this folder:
+You do **not** need to resize every source image to one exact size before putting it in `CardArts/`. The generator automatically scales each image to fit the artwork window defined in `config.json` (or overridden for an individual card in `CardSettings.json`). This section collects the sizing and fitting rules in one place.
 
-py -3 -m pip install -r requirements.txt
+### Finished card texture size
 
-Quick start
+The default finished texture is:
 
-1\. Put your source card images in CardArts/.
+|Part|Default size / value|Meaning|
+|-|-:|-|
+|Finished canvas|**135 × 180 px**|Width × height of the exported card texture.|
+|Artwork window|**112 × 76 px**|Width × height of the area where the card art appears.|
+|Artwork window position|**X: 12, Y: 18 px**|Top-left position of the artwork window on the finished canvas.|
+|Default frame|`NormalFrame.png`|The frame drawn over the artwork.|
 
-2\. Open CardSettings.json and add settings for cards that need a non-default
+Frame PNGs should normally be exactly the same size as the finished canvas: **135 × 180 pixels**. The area where card artwork should appear must be transparent in the frame. The generator draws the resized artwork first and composites the frame over it, leaving the frame borders and details visible.
 
-&#x20;  frame or a custom artwork offset. The key is the source filename without its
+If you change `canvas\\\_size`, make sure the frame PNGs use the new canvas dimensions too. Adjust `art\\\_rect` if the artwork window needs to move or change size.
 
-&#x20;  extension, for example BlueEyesWhiteDragon for BlueEyesWhiteDragon.png.
+### Source artwork size
 
-3\. Run setup\_and\_generate.bat the first time, or generate.bat once Pillow is
+Source files in `CardArts/` can have different pixel dimensions and file formats. Supported formats include PNG, JPG, JPEG, WEBP, BMP, TIF, and TIFF. The source image does **not** have to be 112 × 76 pixels; that is the default destination window, not a required input size.
 
-&#x20;  installed.
+The included card-art collection contains source images at **813 × 1185** and **268 × 391 pixels**. Both sizes work with the current automatic full-card detection settings. Larger, clean source images are generally preferable because they preserve more detail when scaled down.
 
-4\. The generated PNG textures are placed in FinishedArt/ by default.
+### How automatic fitting works
 
-The generator creates the output folder automatically. Existing output files are
+The default `fit\\\_mode` is `cover`. The generator automatically scales source artwork to fit the configured artwork window:
 
-not overwritten by a direct Python run unless --overwrite is supplied; the
+1. It scales the source image proportionally until the artwork window is completely filled.
+2. It crops any extra image area that extends beyond the window.
+3. It places the result inside `art\\\_rect` before drawing the transparent frame on top.
 
-provided batch files already supply that flag.
+A source image that is too large, too small, too wide, or too tall is automatically resized to the artwork window. With `cover`, the image keeps its proportions and is not stretched. If the source and destination window have different aspect ratios, some of the source image's sides or top/bottom are cropped so there are no empty gaps.
 
+You can choose another fitting mode globally in `config.json` or for one card in `CardSettings.json`:
 
+|`fit\\\_mode`|What it does|Result|
+|-|-|-|
+|`cover`|Scales proportionally until the whole artwork window is filled.|Default. May crop the sides or top/bottom, but does not distort the art.|
+|`contain`|Scales proportionally until the entire source image is visible.|Shows all of the image, but may leave empty padding inside the artwork window.|
+|`stretch`|Resizes the image to exactly the artwork-window width and height.|Fills the window without cropping, but can distort the image's proportions.|
 
-TerraTCGCardArtGenerator/
+For most card artwork, keep `cover` selected. Use `contain` when showing the entire source image is more important than filling every pixel of the window. Use `stretch` only when distortion is acceptable.
 
-├── CardArts/              # Source artwork images (four examples included)
+### Full-card scans versus artwork-only images
 
-├── Frames/                # Transparent card frame PNGs
+`source\\\_mode` defaults to `auto`. It detects common full Yu-Gi-Oh!-style card scans using the configured image dimensions and aspect ratio. When a full-card scan is detected, the generator first crops out the card's picture area using `full\\\_card.crop\\\_normalized`, then fits that picture into `art\\\_rect`.
 
-├── FinishedArt/           # Generated final PNG textures (default destination)
+* `auto`: Detects common full-card scans and crops their picture area; otherwise treats the file as artwork-only.
+* `full\\\_card`: Always treats the source as a full-card scan and uses the configured full-card crop.
+* `art`: Treats the entire source image as artwork and does not apply the full-card scan crop.
 
-├── CardSettings.json      # Per-card frame/offset/output settings
+If automatic detection does not suit a particular image, set `source\\\_mode` for that card in `CardSettings.json`. You can also give one card its own `full\\\_card\\\_crop` or `source\\\_crop` when its crop area differs from the global settings.
 
-├── config.json            # Global settings and output destination
+## Project layout
 
-├── generate\_cards.py      # Main generator
+|Folder / file|Purpose|
+|-|-|
+|`CardArts/`|Source card artwork collection.|
+|`CardSettings.json`|Full per-card frame, crop, offset, and output settings.|
+|`CardSettings/`|Optional legacy per-card settings folder retained for compatibility. New settings normally belong in the root `CardSettings.json`.|
+|`Frames/`|Transparent frame PNGs.|
+|`FinishedArt/`|Local output folder when selected in `config.json`.|
+|`config.json`|Global settings, including output destination and sizes.|
+|`generate\\\_cards.py`|Main generator.|
+|`generate.bat`|Runs the generator.|
+|`setup\\\_and\\\_generate.bat`|Checks Python, installs Pillow if needed, then generates the art.|
+|`requirements.txt`|Python dependencies.|
+|`README.md`|This guide.|
 
-├── generate.bat           # Run the generator
+## CardSettings.json examples
 
-├── setup\_and\_generate.bat # Check Python, install Pillow if needed, then generate
+A setting key must match the source image filename without its extension. Matching is case-insensitive and ignores spaces, underscores, and hyphens.
 
-└── requirements.txt       # Python dependencies
+|Card type / example|Setting to add to `CardSettings.json`|
+|-|-|
+|**Normal / default**|No `frame` setting is needed. The generator uses `NormalFrame.png` from `config.json`. The Gaia example also uses `"art\\\_offset": \\\[0, 10]`.|
+|**Spell**|`"frame": "SpellFrame.png"`|
+|**Fusion**|`"frame": "FusionFrame.png"`|
+|**Xyz**|`"frame": "XyzFrame.png"` and, when needed, an `output\\\_name` matching the in-game texture name.|
 
+Example individual entries:
 
+* Gaia: `"GaiaTheFierceKnight": {"art\\\_offset": \\\[0, 10]}`
+* Spell: `"SpellbookOfSecrets": {"frame": "SpellFrame.png"}`
+* Fusion: `"GreatKingMagnus": {"frame": "FusionFrame.png"}`
+* Xyz: `"MechBeastAeroboros": {"frame": "XyzFrame.png", "output\\\_name": "SuperQuantMechBeastAeroboros.png"}`
 
-CardSettings.json intentionally contains one example of each card type:
+If the in-game texture name differs from the source artwork filename, set `output\\\_name` to the required PNG filename. For example, a source named `MechBeastAeroboros.jpg` can generate `SuperQuantMechBeastAeroboros.png`.
 
-{
+Only include per-card values that differ from the global settings unless an explicit override is needed.
 
-&#x20; "GaiaTheFierceKnight": {
+## Per-card options
 
-&#x20;   "art\_offset": \[0, 10]
+|Setting|Purpose|
+|-|-|
+|`frame`|Frame PNG from `Frames/`. Omitted means use the configured default frame.|
+|`art\\\_offset`|`\\\[x, y]` artwork shift in output pixels. Positive X moves the visible art right; positive Y moves it down.|
+|`focal\\\_point`|`\\\[x, y]` crop focus from `0.0` to `1.0`; default is `\\\[0.5, 0.5]` (center).|
+|`fit\\\_mode`|`cover`, `contain`, or `stretch`; controls how the source image is fitted into the artwork window.|
+|`source\\\_mode`|`auto`, `art`, or `full\\\_card`; controls full-card scan detection.|
+|`source\\\_crop`|Optional custom normalized source crop: `\\\[left, top, right, bottom]`, each from `0.0` to `1.0`.|
+|`full\\\_card\\\_crop`|Optional crop used when the source is a full-card scan instead of an artwork-only image.|
+|`output\\\_name`|Optional output PNG filename, useful when the source and registered card names differ.|
+|`canvas\\\_size`|Optional `\\\[width, height]` override for one card's finished texture. The selected frame must match it.|
+|`art\\\_rect`|Optional artwork window `\\\[x, y, width, height]` override for one card.|
 
-&#x20; },
+## How artwork offsets work
 
-&#x20; "SpellbookOfSecrets": {
+`art\\\_offset` is measured in output pixels and changes which part of the fitted image is visible while keeping the artwork window filled. `\\\[0, 10]` moves the visible artwork down by 10 pixels; `\\\[0, -10]` moves it up by 10 pixels.
 
-&#x20;   "frame": "SpellFrame.png"
+With the default `cover` mode, the generator adjusts the crop position. If the source image does not have enough extra pixels to support the requested shift, it increases the scale only as much as needed to make room for the offset. This keeps the artwork window filled instead of silently clamping the shift or leaving transparent edges. Larger offsets can therefore zoom the art in farther.
 
-&#x20; },
+Try small changes (for example, 2–5 pixels) and compare the generated result. The included `GaiaTheFierceKnight` source is a full-card scan and can be used to examine full-card crop and offset behavior.
 
-&#x20; "GreatKingMagnus": {
+## Global configuration
 
-&#x20;   "frame": "FusionFrame.png"
+Open `config.json` to change settings used by all cards:
 
-&#x20; },
+* `card\\\_art\\\_dir`: source image folder (default `CardArts`).
+* `frame\\\_dir`: transparent frame folder (default `Frames`).
+* `card\\\_settings\\\_file`: per-card JSON file (default `CardSettings.json`).
+* `output\\\_dir`: destination for generated textures. This can be a relative path or an absolute path.
+* `preview\\\_dir`: optional destination for extra previews when `--previews` is used.
+* `canvas\\\_size`: output texture size (default `\\\[135, 180]`).
+* `art\\\_rect`: artwork window (default `\\\[12, 18, 112, 76]`).
+* `default\\\_frame`: frame used when a card has no frame override (default `NormalFrame.png`).
+* `fit\\\_mode`, `focal\\\_point`, `source\\\_mode`, and `full\\\_card`: global image fitting and full-card scan detection settings.
+* `resize\\\_frame\\\_if\\\_needed`: whether the generator may resize a frame that does not match the canvas. Leave this `false` unless stretching a frame is intentional.
+* `art\\\_offset`: default artwork offset for cards without an override.
 
-&#x20; "MechBeastAeroboros": {
+### Choosing the output folder
 
-&#x20;   "frame": "XyzFrame.png"
+Paths in `config.json` are resolved relative to the folder containing `config.json`. You can use an absolute path to make the generator always write to your Terraria mod's art folder, even when the generator itself is stored somewhere else.
 
-&#x20; }
+For example, set `output\\\_dir` to: `\\\~/Documents/My Games/Terraria/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards`.
 
-}
+The `\\\~` expands to your Windows user profile. You can also use an absolute path such as `D:/Games/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards`. Forward slashes are easiest in JSON; if you use Windows backslashes, escape them as `\\\\\\\\`.
 
-\- Normal/default card: No frame setting is needed. The generator uses
+The output folder is created automatically. The generator does not need to be stored inside `ModSources`—it can stay on the Desktop or anywhere else, as long as `output\\\_dir` points to the desired destination.
 
-&#x20; NormalFrame.png from config.json automatically. The Gaia example also
+The current `config.json` is set to `../TerraTCGNaturiumAddOn/Assets/Cards`, which is useful when the generator folder sits next to the add-on folder. Change it to an absolute path if your folders are arranged differently.
 
-&#x20; demonstrates a \[0, 10] artwork offset.
+## Frame files
 
-\- Spell: Set "frame": "SpellFrame.png".
+Frame PNGs should normally be the same dimensions as `canvas\\\_size` (135 × 180 by default). The picture/artwork window must be transparent. The generator draws the artwork first and composites the frame over it, so opaque frame borders remain visible while the artwork shows through the transparent window.
 
-\- Fusion: Set "frame": "FusionFrame.png".
+`NormalFrame.png` is the default frame. You do not need to add it to a card's settings unless you specifically want an explicit override. Other PNGs in `Frames/` are optional frame choices, such as `SpellFrame.png`, `FusionFrame.png`, and `XyzFrame.png`.
 
-\- Xyz: Set "frame": "XyzFrame.png".
+## Running from the command line
 
-A settings key should match the source filename stem. Matching ignores case,
+Run these commands from the generator's project folder:
 
-spaces, underscores, and hyphens. If the in-game texture name differs from the
-
-source art filename, set "output\_name": "RegisteredCardName.png".
-
-
-
-Per-card options
-
-Only include values that differ from config.json defaults. Common options are:
-
-Setting	Purpose
-
-frame	Frame PNG from Frames/; omitted means the configured default frame.
-
-art\_offset	\[x, y] artwork shift in output pixels. Positive X moves the visible art right; positive Y moves it down.
-
-focal\_point	\[x, y] crop focus from 0.0 to 1.0; default is \[0.5, 0.5] (center).
-
-fit\_mode	cover fills the artwork window; contain shows all source art with possible padding; stretch fills by stretching.
-
-source\_mode	auto, art, or full\_card. auto detects common full Yu-Gi-Oh! card scans by size and aspect ratio.
-
-source\_crop	Optional custom normalized source crop: \[left, top, right, bottom], each from 0.0 to 1.0.
-
-full\_card\_crop	Optional crop used when the source is a full card scan instead of an artwork-only image.
-
-output\_name	Optional output PNG filename, useful when source and registered card names differ.
-
-canvas\_size	Optional \[width, height] override for a card.
-
-art\_rect	Optional artwork window \[x, y, width, height] override.
-
-
-
-How artwork offsets work
-
-art\_offset is measured in output pixels and changes the crop position while
-
-keeping the artwork window filled. \[0, 10] moves the visible artwork down by
-
-10 pixels; \[0, -10] moves it up by 10 pixels.
-
-
-
-Some source images do not have enough extra pixels around the crop to allow a
-
-large shift. The generator now detects that situation and zooms the source only
-
-as much as needed to honor the requested offset instead of silently clamping the
-
-shift. Very large offsets therefore zoom the image farther in. If a card still
-
-looks incorrectly framed, try smaller changes (for example 2–5 pixels at a
-
-time) and compare the generated result in FinishedArt/.
-
-
-
-The Gaia example uses a full-card scan at 813x1185 pixels. Its per-card offset is
-
-included as a regression example for this full-card crop behavior. The filename
-
-spelling is GaiaTheFierceKnight (with Fierce).
-
-Global configuration
-
-Open config.json to change settings used by all cards:
-
-\- card\_art\_dir: source image folder (default CardArts).
-
-\- frame\_dir: transparent frame folder (default Frames).
-
-\- card\_settings\_file: per-card JSON file (default CardSettings.json).
-
-\- output\_dir: destination for generated textures (default FinishedArt).
-
-\- canvas\_size: output texture size (default 135x180).
-
-\- art\_rect: artwork window \[x, y, width, height] (default \[12, 18, 112, 76]).
-
-\- default\_frame: frame used when a card has no frame override (default NormalFrame.png).
-
-\- fit\_mode, focal\_point, and full\_card: global image fitting and full-card scan detection settings.
-
-Paths in config.json are resolved relative to the folder containing that config
-
-file. You can use an absolute path for output\_dir, or override it for one run
-
-with --output-dir:
-
-py -3 generate\_cards.py --overwrite --output-dir "D:/MyTerraria/CardTextures"
-
-Changing output\_dir does not change the source artwork or frame folders.
-
-Frame files
-
-Frame PNGs should normally be the same dimensions as canvas\_size (135x180 by
-
-default). The picture/artwork window should be transparent. The generator draws
-
-artwork first and composites the frame over it, so opaque frame borders remain
-
-visible while the art appears through the transparent window.
-
-
-
-NormalFrame.png is the default. Do not add it to a card's settings unless you
-
-specifically want to document/override the default. Other frames in Frames/
-
-are available as optional frame choices.
-
-Running from the command line
-
-\# Generate into config.json's output\_dir, replacing existing PNGs
-
-py -3 generate\_cards.py --overwrite
-
-
-
-\# Use a different output folder for one run
-
-py -3 generate\_cards.py --overwrite --output-dir "D:/CardTextures"
-
-
-
-\# Also save duplicate previews in the configured preview folder
-
-py -3 generate\_cards.py --overwrite --previews
-
-
-
-\# Run internal image/crop regression tests
-
-py -3 generate\_cards.py --self-test
-
-
-
-\# Use another config file
-
-py -3 generate\_cards.py --config "D:/MyConfig/cardgen.json" --overwrite
+|Task|Command|
+|-|-|
+|Generate into `config.json`'s `output\\\_dir`, replacing existing PNGs|`py -3 generate\\\_cards.py --overwrite`|
+|Use a different output folder for one run|`py -3 generate\\\_cards.py --overwrite --output-dir "D:/MyTerraria/CardTextures"`|
+|Also save duplicate previews in the configured preview folder|`py -3 generate\\\_cards.py --overwrite --previews`|
+|Run internal image/crop regression tests|`py -3 generate\\\_cards.py --self-test`|
+|Use another config file|`py -3 generate\\\_cards.py --config "D:/MyConfig/cardgen.json" --overwrite`|
 
 Useful options:
 
-\- --overwrite: replace output files that already exist.
+* `--overwrite`: replace output files that already exist.
+* `--output-dir PATH`: override `output\\\_dir` for this run. Relative paths are resolved against the selected config file's folder.
+* `--previews`: save an additional copy in the configured `preview\\\_dir`.
+* `--self-test`: run temporary tests without using or changing your card images.
+* `--config PATH`: use a different config file.
 
-\- --output-dir PATH: override output\_dir for this run. Relative paths are
+## Troubleshooting
 
-&#x20; relative to the selected config file's folder.
-
-\- --previews: save an additional copy in the configured preview\_dir.
-
-\- --self-test: run temporary tests without using or changing your card images.
-
-\- --config PATH: use a different JSON config file.
-
-
-
-Troubleshooting
-
-\- A card uses the Normal frame: check that its CardSettings.json key
-
-&#x20; matches the source image stem and that its frame value is spelled correctly.
-
-\- A card offset appears not to work: check that the per-card key matches the
-
-&#x20; actual source filename. The generator prints the matched key and offset. The
-
-&#x20; updated cover-fit logic expands the crop when needed for larger offsets.
-
-\- The generated file has the wrong name: use output\_name in that card's
-
-&#x20; settings, including the .png extension.
-
-\- A frame-size error appears: resize the frame to canvas\_size, or set
-
-&#x20; resize\_frame\_if\_needed to true only if stretching the frame is intended.
-
-\- Pillow is missing: run setup\_and\_generate.bat or install
-
-&#x20; requirements.txt as shown above.
+* **A card uses the Normal frame:** Check that its `CardSettings.json` key matches the source image filename stem and that its `frame` value is spelled correctly. If no frame is set, the configured default is used.
+* **Artwork does not fill the frame window:** Check `art\\\_rect` and `fit\\\_mode`. `cover` is the default and fills the window automatically; `contain` can leave padding by design.
+* **An artwork offset appears not to work:** Check that the per-card settings key matches the actual source filename. The generator prints the matched key and offset. The `cover` fitting logic expands the crop when needed to honor larger offsets.
+* **The generated file has the wrong name:** Use `output\\\_name` in that card's settings, including the `.png` extension.
+* **A frame-size error appears:** Resize the frame to match `canvas\\\_size`, or set `resize\\\_frame\\\_if\\\_needed` to `true` only if resizing the frame is intentional.
+* **The output goes to the wrong folder:** Check `output\\\_dir` in `config.json`. Relative paths are based on the config file's location; use an absolute path or the `\\\~/Documents/...` form to target a specific folder.
+* **Pillow is missing:** Run `setup\\\_and\\\_generate.bat` or install `requirements.txt` as shown in Requirements.
 

@@ -2,7 +2,7 @@
   "card_art_dir": "CardArts",
   "frame_dir": "Frames",
   "card_settings_file": "CardSettings.json",
-  "output_dir": "FinishedArt",
+  "output_dir": "",
   "preview_dir": "Previews",
   "canvas_size": [
     135,
