@@ -1,0 +1,17 @@
+{
+  "GaiaTheFierceKnight": {
+    "art_offset": [
+      0,
+      10
+    ]
+  },
+  "SpellbookOfSecrets": {
+    "frame": "SpellFrame.png"
+  },
+  "GreatKingMagnus": {
+    "frame": "FusionFrame.png"
+  },
+  "MechBeastAeroboros": {
+    "frame": "XyzFrame.png"
+  }
+}

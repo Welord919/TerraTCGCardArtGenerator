@@ -1,0 +1,15 @@
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Generated card textures and optional previews
+FinishedArt/*
+!FinishedArt/.gitkeep
+Previews/
+
+# Editor/OS noise
+.DS_Store
+Thumbs.db
+.vscode/
