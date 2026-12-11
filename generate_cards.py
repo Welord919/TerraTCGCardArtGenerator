@@ -41,6 +41,36 @@ def resolve_under_root(value: str, base_dir: Path, default: Path) -> Path:
     return path.resolve() if path.is_absolute() else (base_dir / path).resolve()
 
 
+def resolve_output_dir(config: dict[str, Any], config_root: Path) -> tuple[Path, bool]:
+    """Resolve the output destination without creating user-configured paths.
+
+    A missing, null, or blank output_dir uses the local FinishedArt folder.
+    Any explicitly configured path must already exist and be a directory.
+    The boolean result indicates whether the default FinishedArt folder is in use.
+    """
+    raw_value = config.get("output_dir")
+    if raw_value is None or (isinstance(raw_value, str) and not raw_value.strip()):
+        return (config_root / "FinishedArt").resolve(), True
+
+    if not isinstance(raw_value, str):
+        raise ValueError("config.json 'output_dir' must be a path string, null, or an empty string.")
+
+    output_dir = resolve_under_root(raw_value.strip(), config_root, config_root / "FinishedArt")
+    if not output_dir.exists():
+        raise FileNotFoundError(
+            f"The configured output_dir does not exist: {output_dir}\n"
+            "No card art was generated and no output folders were created.\n"
+            "Create the destination folder yourself, correct the path in config.json, "
+            "or leave output_dir blank to use FinishedArt/ instead."
+        )
+    if not output_dir.is_dir():
+        raise NotADirectoryError(
+            f"The configured output_dir is not a folder: {output_dir}\n"
+            "No card art was generated. Set output_dir to an existing folder or leave it blank."
+        )
+    return output_dir, False
+
+
 def normalized_crop(image: Image.Image, crop: list[float], label: str) -> Image.Image:
     if not isinstance(crop, list) or len(crop) != 4:
         raise ValueError(f"{label} must be [left, top, right, bottom].")
@@ -401,7 +431,8 @@ def generate_one(
             "Make sure the picture window is transparent where artwork should show through."
         )
 
-    output_dir.mkdir(parents=True, exist_ok=True)
+    if not output_dir.is_dir():
+        raise FileNotFoundError(f"Output folder does not exist: {output_dir}")
     result.save(output_path, format="PNG", optimize=True)
 
     if preview_dir is not None:
@@ -426,6 +457,29 @@ def run_self_test() -> None:
         art_dir = root / "CardArts"
         settings_file = root / "CardSettings.json"
         output_dir = root / "out"
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        # Output path behavior: absent/blank paths select FinishedArt; an
+        # explicitly configured missing path must fail without creating it.
+        default_output, is_default = resolve_output_dir({}, root)
+        assert default_output == (root / "FinishedArt").resolve() and is_default
+        blank_output, blank_is_default = resolve_output_dir({"output_dir": "  "}, root)
+        assert blank_output == default_output and blank_is_default
+        configured_output = root / "existing-output"
+        configured_output.mkdir()
+        resolved_output, configured_is_default = resolve_output_dir(
+            {"output_dir": str(configured_output)}, root
+        )
+        assert resolved_output == configured_output.resolve() and not configured_is_default
+        missing_output = root / "must-not-be-created"
+        try:
+            resolve_output_dir({"output_dir": str(missing_output)}, root)
+        except FileNotFoundError:
+            pass
+        else:
+            raise AssertionError("A missing configured output folder should have failed.")
+        assert not missing_output.exists(), "The generator must not create a missing configured output folder."
+
         for folder in (frame_dir, art_dir):
             folder.mkdir(parents=True, exist_ok=True)
 
@@ -565,7 +619,11 @@ def main() -> int:
             all_card_settings.update(nested_settings)  # nested file takes precedence
             print(f"Loaded {len(nested_settings)} card setting(s) from: {nested_settings_file}")
         print(f"Total active per-card settings: {len(all_card_settings)}")
-        output_dir = resolve_under_root(config.get("output_dir", "../TerraTCGNaturiumAddOn/Assets/Cards"), root, root.parent / "TerraTCGNaturiumAddOn" / "Assets" / "Cards")
+        try:
+            output_dir, use_default_output = resolve_output_dir(config, root)
+        except (FileNotFoundError, NotADirectoryError, ValueError) as exc:
+            print(f"Output path error: {exc}", file=sys.stderr)
+            return 2
         preview_dir = (root / config.get("preview_dir", "Previews")) if args.previews else None
 
         if not art_dir.exists():
@@ -576,6 +634,16 @@ def main() -> int:
             print(f"No source images found in {art_dir}")
             print("Drop an image such as CardArts/HarpieLady.png into that folder, then run again.")
             return 0
+
+        if use_default_output:
+            try:
+                output_dir.mkdir(parents=True, exist_ok=True)
+            except OSError as exc:
+                print(f"Could not create the default FinishedArt folder at {output_dir}: {exc}", file=sys.stderr)
+                return 2
+            if not output_dir.is_dir():
+                print(f"The default FinishedArt destination is not a folder: {output_dir}", file=sys.stderr)
+                return 2
 
         warn_unmatched_card_settings(art_files, all_card_settings)
         print(f"Found {len(art_files)} source image(s). Output: {output_dir}")

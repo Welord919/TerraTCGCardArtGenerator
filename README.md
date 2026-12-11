@@ -21,11 +21,11 @@ You can also install Pillow manually. On Windows use `py -3 -m pip install -r re
 
 1. Put source images in `CardArts/`. The repository includes the current card-art collection.
 2. Open `CardSettings.json` and add or edit settings for cards that need a non-default frame, an artwork offset, or a different output filename. The setting key is the source image filename without its extension. For example, `BlueEyesWhiteDragon` matches `CardArts/BlueEyesWhiteDragon.png`.
-3. Open `config.json` and check `output_dir` so it points to the folder where you want the finished card textures to be written.
+3. Open `config.json` and optionally set `output_dir` to an existing folder where you want finished card textures written. Leave it blank to use `FinishedArt/` beside the generator.
 4. Launch the generator for your operating system:
    - Windows: run `setup_and_generate.bat` the first time, or `generate.bat` after Pillow is installed.
    - Linux/macOS: run `./generate.sh` from a terminal. If the executable permission is not set, run `bash generate.sh` instead.
-5. The generated PNGs are written to `output_dir`. The folder is created automatically.
+5. The generated PNGs are written to the selected output folder. `FinishedArt/` is created automatically only when `output_dir` is missing, `null`, or blank. A custom `output_dir` must already exist.
 
 All provided launchers pass `--overwrite`, so generated files with the same names are replaced. A direct Python run does not overwrite existing files unless `--overwrite` is supplied. The launchers also request preview copies using `--previews`.
 
@@ -110,14 +110,14 @@ A setting key must match the source image filename without its extension. Matchi
 
 | Card type / example | Setting to add to `CardSettings.json` |
 |---|---|
-| **Normal / default** | No `frame` setting is needed. The generator uses `NormalFrame.png` from `config.json`. The Gaia example also uses `"art_offset": [0, 10]`. |
+| **Normal / default** | No `frame` setting is needed. The generator uses `NormalFrame.png` from `config.json`. The Gaia example also uses `"art_offset": [0, 16]`. |
 | **Spell** | `"frame": "SpellFrame.png"` |
 | **Fusion** | `"frame": "FusionFrame.png"` |
 | **Xyz** | `"frame": "XyzFrame.png"` and, when needed, an `output_name` matching the in-game texture name. |
 
 Example individual entries:
 
-- Gaia: `"GaiaTheFierceKnight": {"art_offset": [0, 10]}`
+- Gaia: `"GaiaTheFierceKnight": {"art_offset": [0, 16]}`
 - Spell: `"SpellbookOfSecrets": {"frame": "SpellFrame.png"}`
 - Fusion: `"GreatKingMagnus": {"frame": "FusionFrame.png"}`
 - Xyz: `"MechBeastAeroboros": {"frame": "XyzFrame.png", "output_name": "SuperQuantMechBeastAeroboros.png"}`
@@ -143,7 +143,7 @@ Only include per-card values that differ from the global settings unless an expl
 
 ## How artwork offsets work
 
-`art_offset` is measured in output pixels and changes which part of the fitted image is visible while keeping the artwork window filled. `[0, 10]` moves the visible artwork down by 10 pixels; `[0, -10]` moves it up by 10 pixels.
+`art_offset` is measured in output pixels and changes which part of the fitted image is visible while keeping the artwork window filled. `[0, 16]` moves the visible artwork down by 16 pixels; `[0, -16]` moves it up by 16 pixels.
 
 With the default `cover` mode, the generator adjusts the crop position. If the source image does not have enough extra pixels to support the requested shift, it increases the scale only as much as needed to make room for the offset. This keeps the artwork window filled instead of silently clamping the shift or leaving transparent edges. Larger offsets can therefore zoom the art in farther.
 
@@ -156,7 +156,7 @@ Open `config.json` to change settings used by all cards:
 - `card_art_dir`: source image folder (default `CardArts`).
 - `frame_dir`: transparent frame folder (default `Frames`).
 - `card_settings_file`: per-card JSON file (default `CardSettings.json`).
-- `output_dir`: destination for generated textures. This can be a relative path or an absolute path.
+- `output_dir`: optional destination for generated textures. Leave it missing, set to `null`, or set to `""` to use `FinishedArt/` beside the generator. If you provide a path, it must already exist and be a directory. Paths can be relative to the folder containing `config.json` or absolute.
 - `preview_dir`: optional destination for extra previews when `--previews` is used.
 - `canvas_size`: output texture size (default `[135, 180]`).
 - `art_rect`: artwork window (default `[12, 18, 112, 76]`).
@@ -167,15 +167,18 @@ Open `config.json` to change settings used by all cards:
 
 ### Choosing the output folder
 
-Paths in `config.json` are resolved relative to the folder containing `config.json`. You can use an absolute path to make the generator always write to your Terraria mod's art folder, even when the generator itself is stored somewhere else.
+Paths in `config.json` are resolved relative to the folder containing `config.json`, not relative to the Desktop, Terminal's current folder, or the place from which the launcher was started.
 
-For example, set `output_dir` to: `~/Documents/My Games/Terraria/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards`.
+You have two output options:
 
-The `~` expands to the current user's home directory on Windows, Linux, or macOS. You can also use an absolute path such as `D:/Games/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards` on Windows, `/home/yourname/.local/share/Terraria/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards` on Linux, or `/Users/yourname/Library/Application Support/Terraria/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards` on macOS. Use the actual location of your tModLoader installation. Forward slashes are easiest in JSON; if you use Windows backslashes, escape them as `\\`.
+- **Use the default:** Leave `output_dir` empty (`""`), set it to `null`, or remove the setting entirely. The generator writes to `FinishedArt/` beside `config.json`. It creates this default folder automatically when needed.
+- **Use a custom destination:** Enter a relative or absolute path, such as `~/Documents/My Games/Terraria/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards`. The destination folder must already exist before you run the generator.
 
-The output folder is created automatically. The generator does not need to be stored inside `ModSources`—it can stay on the Desktop or anywhere else, as long as `output_dir` points to the desired destination.
+The `~` expands to the current user's home directory on Windows, Linux, or macOS. You can also use an absolute path such as `D:/Games/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards` on Windows, `/home/yourname/.local/share/Terraria/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards` on Linux, or `/Users/yourname/Library/Application Support/Terraria/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards` on macOS. Use the actual location of your tModLoader installation. Forward slashes are easiest in JSON; if you use Windows backslashes, escape them as `\`.
 
-The current `config.json` is set to `../TerraTCGNaturiumAddOn/Assets/Cards`, which is useful when the generator folder sits next to the add-on folder. Change it to an absolute path if your folders are arranged differently.
+**Custom paths are never created automatically.** Before generating any card, the program checks that the configured folder exists and is a directory. If it cannot find that folder, it stops with an error before generating artwork. It does not create missing parent folders, create an accidental `TerraTCGNaturiumAddOn/Assets/Cards` tree on the Desktop, or silently fall back to another location. Create the destination folder yourself, correct the path, or leave `output_dir` blank to use `FinishedArt/`.
+
+The generator itself can stay on the Desktop or anywhere else. With a blank `output_dir`, finished textures go into the generator's own `FinishedArt/` folder. With a custom `output_dir`, they go only to the existing folder you configured.
 
 ## Frame files
 
@@ -208,7 +211,7 @@ Useful options:
 - **An artwork offset appears not to work:** Check that the per-card settings key matches the actual source filename. The generator prints the matched key and offset. The `cover` fitting logic expands the crop when needed to honor larger offsets.
 - **The generated file has the wrong name:** Use `output_name` in that card's settings, including the `.png` extension.
 - **A frame-size error appears:** Resize the frame to match `canvas_size`, or set `resize_frame_if_needed` to `true` only if resizing the frame is intentional.
-- **The output goes to the wrong folder:** Check `output_dir` in `config.json`. Relative paths are based on the config file's location; use an absolute path or the `~/Documents/...` form to target a specific folder.
+- **The configured output folder cannot be found:** Check `output_dir` in `config.json`. A custom destination must already exist. Create the folder yourself, correct the path, or leave `output_dir` blank to use `FinishedArt/`. Relative paths are based on the config file's location, not the Desktop or current working directory.
 - **Pillow is missing:** Run `setup_and_generate.bat` on Windows or `./generate.sh` on Linux/macOS. You can also install `requirements.txt` manually as shown in Requirements.
 - **`generate.sh` says permission denied:** Run `chmod +x generate.sh` once, then run `./generate.sh`. Alternatively, run it with `bash generate.sh`.
 - **Python virtual environment creation fails:** Install the Python `venv` component for your distribution, or install Pillow into an existing Python environment and run `python3 generate_cards.py --overwrite --previews`.

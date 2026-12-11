@@ -2,7 +2,7 @@
   "card_art_dir": "CardArts",
   "frame_dir": "Frames",
   "card_settings_file": "CardSettings.json",
-  "output_dir": "",
+  "output_dir": "~/Documents/My Games/Terraria/tModLoader/ModSources/TerraTCGNaturiumAddOn/Assets/Cards",
   "preview_dir": "Previews",
   "canvas_size": [
     135,

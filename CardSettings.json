@@ -62,7 +62,7 @@
   "MechBeastLusterrex": {
     "frame": "XyzFrame.png",
     "output_name": "SuperQuantMechBeastLusterrex.png",
-	"art_offset": [
+    "art_offset": [
       0,
       18
     ]
@@ -70,7 +70,7 @@
   "MechBeastMagnaliger": {
     "frame": "XyzFrame.png",
     "output_name": "SuperQuantMechBeastMagnaliger.png",
-	"art_offset": [
+    "art_offset": [
       0,
       10
     ]
@@ -115,135 +115,128 @@
   },
   "Castel": {
     "frame": "XyzFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       15
     ]
   },
   "Grenosaurus": {
     "frame": "XyzFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       10
     ]
   },
-    "BlueEyesUltimateDragon": {
+  "BlueEyesUltimateDragon": {
     "frame": "FusionFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       12
     ]
   },
   "GaiaKnightOfEarth": {
     "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       10
     ]
   },
   "SwiftGaia": {
     "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       18
     ]
   },
   "SilverFang": {
     "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       10
     ]
   },
   "GaiaTheMagicalK": {
     "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       10
     ]
   },
   "MasakiTheLegendarySwordsman": {
     "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       10
     ]
   },
   "FlameManipulator": {
     "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       10
     ]
   },
   "SpirtOfTheHarp": {
     "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       10
     ]
   },
   "GiantSoldierOfStone": {
     "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       10
     ]
   },
   "GaiaTheFierceKnight": {
     "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
-      18
+      16
     ]
   },
   "SuperQuantRLayer": {
     "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
-      10
+      18
     ]
   },
   "SuperQuantGLayer": {
     "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       10
     ]
   },
   "SuperQuantBLayer": {
     "frame": "NormalFrame.png",
-	"art_offset": [
-      0,
-      18
-    ]
-  },
-  "SuperQuantRLayer": {
-    "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       18
     ]
   },
   "SuperQuantWLayer": {
     "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       18
     ]
   },
   "GaiaOrigin": {
     "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       10
     ]
   },
   "RedEyesBlackDragon": {
     "frame": "NormalFrame.png",
-	"art_offset": [
+    "art_offset": [
       0,
       -6
     ]
-}
+  }
 }
