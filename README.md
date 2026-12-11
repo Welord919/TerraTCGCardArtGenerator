@@ -97,14 +97,14 @@ A setting key must match the source image filename without its extension. Matchi
 
 | Card type / example | Setting to add to `CardSettings.json` |
 |---|---|
-| **Normal / default** | No `frame` setting is needed. The generator uses `NormalFrame.png` from `config.json`. The Gaia example also uses `"art_offset": [0, 10]`. |
+| **Normal / default** | No `frame` setting is needed. The generator uses `NormalFrame.png` from `config.json`. The Gaia example also uses `"art_offset": [0, 18]`. |
 | **Spell** | `"frame": "SpellFrame.png"` |
 | **Fusion** | `"frame": "FusionFrame.png"` |
 | **Xyz** | `"frame": "XyzFrame.png"` and, when needed, an `output_name` matching the in-game texture name. |
 
 Example individual entries:
 
-- Gaia: `"GaiaTheFierceKnight": {"art_offset": [0, 10]}`
+- Gaia: `"GaiaTheFierceKnight": {"art_offset": [0, 18]}`
 - Spell: `"SpellbookOfSecrets": {"frame": "SpellFrame.png"}`
 - Fusion: `"GreatKingMagnus": {"frame": "FusionFrame.png"}`
 - Xyz: `"MechBeastAeroboros": {"frame": "XyzFrame.png", "output_name": "SuperQuantMechBeastAeroboros.png"}`
@@ -130,7 +130,7 @@ Only include per-card values that differ from the global settings unless an expl
 
 ## How artwork offsets work
 
-`art_offset` is measured in output pixels and changes which part of the fitted image is visible while keeping the artwork window filled. `[0, 10]` moves the visible artwork down by 10 pixels; `[0, -10]` moves it up by 10 pixels.
+`art_offset` is measured in output pixels and changes which part of the fitted image is visible while keeping the artwork window filled. `[0, 18]` moves the visible artwork down by 10 pixels; `[0, -10]` moves it up by 10 pixels.
 
 With the default `cover` mode, the generator adjusts the crop position. If the source image does not have enough extra pixels to support the requested shift, it increases the scale only as much as needed to make room for the offset. This keeps the artwork window filled instead of silently clamping the shift or leaving transparent edges. Larger offsets can therefore zoom the art in farther.
 
