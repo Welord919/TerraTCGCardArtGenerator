@@ -19,7 +19,7 @@ You can also install Pillow manually. On Windows use `py -3 -m pip install -r re
 
 ## Quick start
 
-1. Put source images in `CardArts/`. The repository includes the current card-art collection.
+1. Put source images in `CardArts/`. Yu-Gi-Oh! Card arts can be downloaded straight from https://ygoprodeck.com/, but more on that later.
 2. Open `CardSettings.json` and add or edit settings for cards that need a non-default frame, an artwork offset, or a different output filename. The setting key is the source image filename without its extension. For example, `BlueEyesWhiteDragon` matches `CardArts/BlueEyesWhiteDragon.png`.
 3. Open `config.json` and optionally set `output_dir` to an existing folder where you want finished card textures written. Leave it blank to use `FinishedArt/` beside the generator.
 4. Launch the generator for your operating system:
@@ -55,6 +55,8 @@ If you change `canvas_size`, make sure the frame PNGs use the new canvas dimensi
 Source files in `CardArts/` can have different pixel dimensions and file formats. Supported formats include PNG, JPG, JPEG, WEBP, BMP, TIF, and TIFF. The source image does **not** have to be 112 × 76 pixels; that is the default destination window, not a required input size.
 
 The included card-art collection contains source images at **813 × 1185** and **268 × 391 pixels**. Both sizes work with the current automatic full-card detection settings. Larger, clean source images are generally preferable because they preserve more detail when scaled down.
+
+These two sizes are the two sizes you may download card art from https://ygoprodeck.com/. The larger size is when you click on a card and are in its card page, and the smaller is for most other situations.
 
 ### How automatic fitting works
 
